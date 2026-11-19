@@ -137,3 +137,8 @@ vector<string> m3::summarize(
     }
     return summary;
 }
+
+double m3::compareTexts(const string& first, const string& second) {
+    Matrix weights = buildTfIdf({first, second});
+    return cosine(weights[0], weights[1]);
+}

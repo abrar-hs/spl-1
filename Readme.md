@@ -1,85 +1,150 @@
 # Note Manager & Extractive Summarizer
 
-# Module 3
+A C++17 console application for summarizing and analyzing English plain-text notes.
 
-This C++17 program summarizes one short English plain-text note. It uses TF-IDF, cosine similarity, and LexRank to select sentences from the note and print them in their original order.
+## Features
 
-## Build and run
+### Module 3 — Summarization and Export
 
-Open a terminal in the folder containing the source files. Make sure `g++` is installed.
+- Generate an extractive summary with a user-selected sentence count.
+- Rank sentences using TF-IDF, cosine similarity, and LexRank.
+- Display selected sentences in their original order.
+- Export the latest summary with a heading containing the source filename.
+
+### Module 4 — Note Analytics
+
+- Count words and sentences.
+- Calculate average words per sentence.
+- Estimate reading time.
+- Display the five most frequent keywords.
+- Compare two notes and display a similarity score with a word-overlap verdict.
+
+## Build and Run
+
+Open the VS Code terminal inside `src/module-3`. Make sure a working `g++` compiler is installed.
 
 **Windows PowerShell**
 
 ```powershell
-g++ -std=c++17 *.cpp -o app.exe
+g++ -std=c++17 *.cpp ../module-4/*.cpp -o app.exe
 .\app.exe
 ```
 
 **Ubuntu**
 
 ```bash
-g++ -std=c++17 *.cpp -o app
+g++ -std=c++17 *.cpp ../module-4/*.cpp -o app
 ./app
 ```
 
-## Use the menu
+Rebuild after editing the source files.
 
-1. Choose `1` for **Summarize a Note**.
-2. Choose `1` again for **Summarize**.
-3. Enter the filename, such as `note.txt`.
-4. Enter the desired summary length in sentences and press Enter.
+## Using the Menu
 
-If you ask for more sentences than the note contains, the program prints all available sentences. Choose `0` to go back from a submenu or exit from the main menu.
+### Summarize a Note
 
-**Export** and the unfinished actions under **Manage Notes**, **Search Notes**, **View Note Statistics**, and **Remove Note** display `In Progress...`.
+1. Choose **1. Summarize a Note**.
+2. Choose **1. Summarize**.
+3. Enter the note filename, such as `note.txt`.
+4. Enter your desired summary length in sentences.
 
-## Summarize directly
+The program prints the selected sentences in their original order. If the requested length exceeds the available sentences, it prints them all.
 
-Pass the filename as an argument to skip the menu. The program still asks for the sentence count.
+### Export a Summary
+
+After generating a summary through the menu:
+
+1. Choose **2. Export** in the **Summarize a Note** submenu.
+2. Enter an output filename, such as `summary.txt`.
+
+The summary is saved in the current working directory. Enter only a filename, without a folder path. Use a new filename to keep existing files.
+
+Example output:
+
+```text
+Summary of note.txt
+
+Selected summary sentences...
+```
+
+Export saves the most recently generated summary from the current session.
+
+### View Note Statistics
+
+Choose **4. View Note Statistics**, then select an option:
+
+| Option | Output |
+| --- | --- |
+| Text Metrics | Word count, sentence count, average words per sentence, and estimated reading time. |
+| Top Keywords | Up to five keywords with their occurrence counts. |
+| Compare Notes | Cosine similarity score and a word-overlap verdict for two notes. |
+
+Reading time assumes **200 words per minute** and is displayed in decimal minutes.
+
+Keywords are converted to lowercase and filtered using an English stop-word list. They are ranked by frequency, with alphabetical order used for ties.
+
+Comparison verdicts are:
+
+| Similarity score | Verdict |
+| --- | --- |
+| 0 | No shared words after filtering |
+| Above 0 and below 0.4 | Low word overlap |
+| 0.4 to below 0.8 | Moderate word overlap |
+| 0.8 and above | High word overlap |
+
+The verdict gives a simple interpretation of word overlap between the notes.
+
+Choose **0** to return from a submenu or exit from the main menu.
+
+## Summarize Directly
+
+Pass a note filename to skip the menu:
+
+**Windows PowerShell**
 
 ```powershell
 .\app.exe note.txt
 ```
 
+**Ubuntu**
+
 ```bash
 ./app note.txt
 ```
 
-To save the summary while the Export menu option is pending, use shell redirection. The sentence-count prompt remains visible in the terminal. Choose a new output filename if you want to keep an existing file.
+The program asks for the desired sentence count, prints the summary, and exits.
 
-```powershell
-.\app.exe note.txt > summary.txt
-```
+## Source Files
 
-```bash
-./app note.txt > summary.txt
-```
+| Folder | File | Purpose |
+| --- | --- | --- |
+| `src/module-3` | `main.cpp` | Displays menus, loads notes, handles summary input/output and export, and displays analytics. |
+| `src/module-3` | `result.h` | Reports success or errors when loading notes. |
+| `src/module-3` | `sorting.h` | Provides stable merge sort for ranking sentences and keywords. |
+| `src/module-3` | `stopwords.h` | Stores common English words and checks stop-word membership. |
+| `src/module-3` | `text_utils.h`, `text_utils.cpp` | Provide character checks and text helpers. |
+| `src/module-3` | `text.h`, `text.cpp` | Split text into sentences and tokenize words. |
+| `src/module-3` | `summarizer.h`, `summarizer.cpp` | Implement TF-IDF vectors, cosine similarity, LexRank, sentence selection, and text comparison. |
+| `src/module-4` | `analytics.h`, `analytics.cpp` | Implement text metrics, keyword frequencies, and note comparison. |
 
-## Files
+There are **12 source/header files** across these two modules. Module 4 reuses Module 3’s text-processing, sorting, and similarity functions.
 
-| File | What it does |
-| --- | --- |
-| `main.cpp` | Reads the note, displays the menus, asks for the summary length, and prints the result. |
-| `result.h` | Defines `m3::Status` for reporting success or a file-loading error. |
-| `text.h`, `text.cpp` | Declare and implement sentence splitting and tokenization. |
-| `text_utils.h`, `text_utils.cpp` | Provide character checks and ASCII lowercase conversion. |
-| `stopwords.h` | Stores common English words in a vector and checks them with a linear search. |
-| `sorting.h` | Provides stable merge sort for ranking sentence indexes. |
-| `summarizer.h`, `summarizer.cpp` | Declare and implement TF-IDF, cosine similarity, LexRank, and sentence selection. |
-| `note.txt` | Provides sample input for testing. |
+## How Summarization Works
 
-## How the summary is generated
+1. Split the note into sentences.
+2. Convert words to lowercase and remove common stop words for scoring.
+3. Build TF-IDF vectors for the sentences.
+4. Calculate cosine similarity between sentence pairs.
+5. Build a weighted graph using similarities of at least `0.1`.
+6. Run 50 LexRank iterations with a damping factor of `0.85`.
+7. Select the highest-scoring sentences and return them in their original order.
 
-1. Split the note into sentences. Tokenize each sentence, lowercase the words, and filter common words for scoring.
-2. Build a vocabulary from the remaining words. Represent each sentence as a TF-IDF vector with one column per vocabulary word.
-3. Compare sentence pairs with cosine similarity. Keep connections with a similarity of at least `0.1` and use the similarity as the edge weight.
-4. Run 50 rounds of LexRank to score the sentences. Select the highest-scoring sentences and print them in their original order.
+The summary uses sentences taken directly from the original note.
 
-## Limits
+## Current Status
 
-- Accepts one plain-text note at a time, up to **20,000 bytes** and **200 sentences**.
-- Treats every period, question mark, and exclamation mark as a sentence boundary. Abbreviations and decimals can split incorrectly.
-- Tokenizes English letters and applies an English stop-word list.
-- Can select repetitive sentences or sentences that rely on earlier context.
+Single-note summarization, summary export, and note analytics are implemented.
 
+The program supports short English plain-text notes up to **20,000 bytes**, with a maximum of **200 sentences** for summarization.
 
+Note management, searching, removal, multi-note summaries, and tag-based summaries are planned for later development. Existing menu options for unfinished features display `In Progress...`.
