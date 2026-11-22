@@ -1,6 +1,7 @@
 #include "summarizer.h"
 #include "text.h"
 #include "result.h"
+#include "../module-1/notes.h"
 #include "../module-4/analytics.h"
 
 #include <fstream>
@@ -84,7 +85,7 @@ static void exportSummary(const vector<string>& lastSummary, const string& lastF
         return;
     }
 
-    cout << "Enter the output filename (for example summary.txt): ";
+    cout << "Enter the output filename: ";
     string filename;
     if (!getline(cin, filename)) {
         return;
@@ -160,6 +161,119 @@ static void placeholderMenu(const char* options, char lastOption) {
         }
         else {
             cout << "Choose an option from the menu.\n";
+        }
+    }
+}
+
+static bool enterNoteText(string& text) {
+    cout << "Enter note text. Type END on a separate line to finish:\n";
+    string line;
+    bool tooLong = false;
+    while (getline(cin, line)) {
+        if (line == "END") {
+            if (tooLong) {
+                cerr << "Please use a note with at most 20,000 bytes.\n";
+            }
+            return !tooLong;
+        }
+        if (text.size() + line.size() + 1 > 20000) {
+            tooLong = true;
+        }
+        if (!tooLong) {
+            text += line + '\n';
+        }
+    }
+    return false;
+}
+
+static void manageNotesMenu() {
+    while (cin) {
+        cout << "\nManage Notes\n"
+                "1. List Notes\n"
+                "2. Read a Note\n"
+                "3. Create a Note\n"
+                "4. Edit a Note\n"
+                "5. Add Tag\n"
+                "0. Back\nChoose an option: ";
+        string choice;
+        if (!getline(cin, choice) || choice == "0") {
+            return;
+        }
+        if (choice.size() != 1 || choice[0] < '1' || choice[0] > '5') {
+            cout << "Choose an option from the menu.\n";
+            continue;
+        }
+
+        string error;
+        if (choice == "1") {
+            vector<m1::Note> notes;
+            if (!m1::loadCatalog(notes, error)) {
+                cerr << error << '\n';
+                continue;
+            }
+            if (notes.empty()) {
+                cout << "No notes found.\n";
+            }
+            for (size_t i = 0; i < notes.size(); ++i) {
+                cout << i + 1 << ". " << notes[i].filename << "\n   Tags: ";
+                if (notes[i].tags.empty()) {
+                    cout << "None";
+                }
+                for (size_t j = 0; j < notes[i].tags.size(); ++j) {
+                    if (j > 0) {
+                        cout << ", ";
+                    }
+                    cout << notes[i].tags[j];
+                }
+                cout << '\n';
+            }
+            continue;
+        }
+
+        cout << "Enter note filename: ";
+        string filename;
+        if (!getline(cin, filename)) {
+            return;
+        }
+        string text;
+        if (choice == "2" || choice == "4") {
+            if (!m1::readNote(filename, text, error)) {
+                cerr << error << '\n';
+                continue;
+            }
+            cout << "Current text:\n" << text << '\n';
+            if (choice == "2") {
+                continue;
+            }
+            cout << "The new text will replace the complete note.\n";
+            text.clear();
+        }
+        if (choice == "3" || choice == "4") {
+            if (!enterNoteText(text)) {
+                continue;
+            }
+            bool saved = choice == "3"
+                ? m1::createNote(filename, text, error)
+                : m1::editNote(filename, text, error);
+            if (saved) {
+                cout << "Note saved.\n";
+            }
+            else {
+                cerr << error << '\n';
+            }
+        }
+        else if (choice == "5") {
+            cout << "Enter tag: ";
+            string tag;
+            if (!getline(cin, tag)) {
+                return;
+            }
+            if (m1::addTag(filename, tag, error)) {
+                cout << "Tag added.\n";
+            }
+            else {
+                cerr << error << '\n';
+            }
         }
     }
 }
@@ -271,7 +385,7 @@ int main(int argc, char* argv[]) {
             summarizeMenu(lastSummary, lastFilename);
         }
         else if (choice == "2") {
-            placeholderMenu("\nManage Notes\n1. List Notes\n2. Read a Note\n3. Create a Note\n4. Edit a Note\n5. Add Tag\n", '5');
+            manageNotesMenu();
         }
         else if (choice == "3") {
             cout << "In Progress...\n";
