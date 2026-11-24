@@ -149,19 +149,70 @@ static void summarizeMenu(vector<string>& lastSummary, string& lastFilename) {
     }
 }
 
-static void placeholderMenu(const char* options, char lastOption) {
+static void removeNoteMenu() {
     while (cin) {
-        cout << options << "0. Back\nChoose an option: ";
+        cout << "\nRemove Note\n"
+                "1. Move to Trash\n"
+                "2. Permanently Delete\n"
+                "0. Back\nChoose an option: ";
         string choice;
         if (!getline(cin, choice) || choice == "0") {
             return;
         }
-        if (choice.size() == 1 && choice[0] >= '1' && choice[0] <= lastOption) {
-            cout << "In Progress...\n";
+        if (choice != "1" && choice != "2") {
+            cout << "Choose 1, 2, or 0.\n";
+            continue;
         }
-        else {
-            cout << "Choose an option from the menu.\n";
+        string error;
+        vector<string> trashFiles;
+        if (choice == "2") {
+            if (!m1::listTrash(trashFiles, error)) {
+                cerr << error << '\n';
+                continue;
+            }
+            if (trashFiles.empty()) {
+                cout << "Trash is empty.\n";
+                continue;
+            }
+            cout << "Files in Trash:\n";
+            for (const string& file : trashFiles) {
+                cout << "  " << file << '\n';
+            }
         }
+        cout << "Enter the note filename: ";
+        string filename;
+        if (!getline(cin, filename)) {
+            return;
+        }
+        if (choice == "2") {
+            bool found = false;
+            for (const string& file : trashFiles) {
+                if (file == filename) {
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                cout << "That file is not in the trash.\n";
+                continue;
+            }
+            cout << "Permanently delete " << filename << "? (y/N): ";
+            string answer;
+            if (!getline(cin, answer)) {
+                return;
+            }
+            if (answer != "y" && answer != "Y") {
+                cout << "Deletion cancelled.\n";
+                continue;
+            }
+        }
+        bool removed = choice == "1" ? m1::moveNoteToTrash(filename, error)
+                                     : m1::deleteFromTrash(filename, error);
+        if (!removed) {
+            cerr << error << '\n';
+            continue;
+        }
+        cout << (choice == "1" ? "Note moved to trash.\n" : "Note permanently deleted.\n");
     }
 }
 
@@ -194,11 +245,18 @@ static void manageNotesMenu() {
                 "3. Create a Note\n"
                 "4. Edit a Note\n"
                 "5. Add Tag\n"
+                "6. Remove Note\n"
                 "0. Back\nChoose an option: ";
         string choice;
         if (!getline(cin, choice) || choice == "0") {
             return;
         }
+
+        if (choice == "6") {
+            removeNoteMenu();
+            continue;
+        }
+
         if (choice.size() != 1 || choice[0] < '1' || choice[0] > '5') {
             cout << "Choose an option from the menu.\n";
             continue;
@@ -375,7 +433,6 @@ int main(int argc, char* argv[]) {
                 "2. Manage Notes\n"
                 "3. Search Notes\n"
                 "4. View Note Statistics\n"
-                "5. Remove Note\n"
                 "0. Exit\nChoose an option: ";
         string choice;
         if (!getline(cin, choice) || choice == "0") {
@@ -392,9 +449,6 @@ int main(int argc, char* argv[]) {
         }
         else if (choice == "4") {
             statisticsMenu();
-        }
-        else if (choice == "5") {
-            placeholderMenu("\nRemove Note\n1. Move to Trash\n2. Permanently Delete\n", '2');
         }
         else {
             cout << "Choose an option from the menu.\n";

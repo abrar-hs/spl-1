@@ -15,6 +15,9 @@ namespace m1 {
     bool createNote(const std::string& filename, const std::string& text, std::string& error);
     bool editNote(const std::string& filename, const std::string& text, std::string& error);
     bool addTag(const std::string& filename, std::string tag, std::string& error);
+    bool moveNoteToTrash(const std::string& filename, std::string& error);
+    bool listTrash(std::vector<std::string>& filenames, std::string& error);
+    bool deleteFromTrash(const std::string& filename, std::string& error);
 }
 
 #endif

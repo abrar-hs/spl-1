@@ -1,150 +1,77 @@
 # Note Manager & Extractive Summarizer
 
-A C++17 console application for summarizing and analyzing English plain-text notes.
+A C++17 console application for managing, summarizing, and analyzing English plain-text notes.
 
-## Features
+## Build and run
 
-### Module 3 — Summarization and Export
+Open a terminal in the project root, the folder containing `src`. Make sure `notes` and `trash` are beside `src`. Create those two folders if they are missing.
 
-- Generate an extractive summary with a user-selected sentence count.
-- Rank sentences using TF-IDF, cosine similarity, and LexRank.
-- Display selected sentences in their original order.
-- Export the latest summary with a heading containing the source filename.
-
-### Module 4 — Note Analytics
-
-- Count words and sentences.
-- Calculate average words per sentence.
-- Estimate reading time.
-- Display the five most frequent keywords.
-- Compare two notes and display a similarity score with a word-overlap verdict.
-
-## Build and Run
-
-Open the VS Code terminal inside `src/module-3`. Make sure a working `g++` compiler is installed.
-
-**Windows PowerShell**
+**Windows PowerShell with Clang**
 
 ```powershell
-g++ -std=c++17 *.cpp ../module-4/*.cpp -o app.exe
+clang++ -std=c++17 -static src/module-1/*.cpp src/module-3/*.cpp src/module-4/*.cpp -o app.exe
 .\app.exe
 ```
 
-**Ubuntu**
+**Ubuntu with GCC**
 
 ```bash
-g++ -std=c++17 *.cpp ../module-4/*.cpp -o app
+g++ -std=c++17 src/module-1/*.cpp src/module-3/*.cpp src/module-4/*.cpp -o app
 ./app
 ```
 
-Rebuild after editing the source files.
+Run the program from the project root so it can find the note folders. Rebuild after editing the source files.
 
-## Using the Menu
+## Module 1 — Manage Notes
 
-### Summarize a Note
+Choose **2. Manage Notes** from the main menu.
 
-1. Choose **1. Summarize a Note**.
-2. Choose **1. Summarize**.
-3. Enter the note filename, such as `note.txt`.
-4. Enter your desired summary length in sentences.
+| Option | What it does |
+| --- | --- |
+| List Notes | Shows registered notes and their tags. |
+| Read a Note | Displays the contents of a registered note. |
+| Create a Note | Saves a new note and registers it in the catalog. |
+| Edit a Note | Shows the current text and lets you replace it. The tags are kept. |
+| Add Tag | Adds a tag to a registered note. |
+| Remove Note | Opens the trash and permanent deletion options. |
 
-The program prints the selected sentences in their original order. If the requested length exceeds the available sentences, it prints them all.
+Enter just the filename, such as `sorting.txt`. When creating or editing a note, type `END` on a separate line to finish.
 
-### Export a Summary
+The `notes/` folder holds active note files. The program creates `notes.txt` when needed to store their filenames and tags. A catalog entry looks like `sorting.txt|algorithms,study`.
 
-After generating a summary through the menu:
+### Remove a note
 
-1. Choose **2. Export** in the **Summarize a Note** submenu.
-2. Enter an output filename, such as `summary.txt`.
+Choose **6. Remove Note** inside **Manage Notes**.
 
-The summary is saved in the current working directory. Enter only a filename, without a folder path. Use a new filename to keep existing files.
+- **Move to Trash** moves an active note to `trash/` and removes its catalog entry. If Trash already contains a file with that name, the move is cancelled.
+- **Permanently Delete** lists the files in Trash and asks which one to delete. Enter `y` to confirm, or press Enter or type `n` to cancel. Only the trashed copy is deleted, even if an active note has the same name.
 
-Example output:
+To recover the text manually, move the file back to `notes/` and register it in `notes.txt`. For example, `sorting.txt|` registers the note without tags. Add any previous tags again if needed.
 
-```text
-Summary of note.txt
+## Module 3 — Summarize and export
 
-Selected summary sentences...
-```
+Choose **1. Summarize a Note → 1. Summarize**, enter the note path, and enter the desired number of sentences. For a managed note, use a path such as `notes/sorting.txt`. If you ask for more sentences than the note contains, the program returns all available sentences.
 
-Export saves the most recently generated summary from the current session.
+The summarizer builds TF-IDF sentence vectors, compares them with cosine similarity, and connects sentence pairs with a similarity of at least `0.1`. It runs 50 LexRank iterations with a damping factor of `0.85`, then prints the selected sentences in their original order.
 
-### View Note Statistics
+To save the latest summary from the current session, choose **2. Export** in the same submenu. Enter an output filename such as `summary.txt`. The file is saved in the project root with a heading such as `Summary of sorting.txt`.
 
-Choose **4. View Note Statistics**, then select an option:
+## Module 4 — View Note Statistics
+
+Choose **4. View Note Statistics** and enter a note path such as `notes/sorting.txt`.
 
 | Option | Output |
 | --- | --- |
-| Text Metrics | Word count, sentence count, average words per sentence, and estimated reading time. |
-| Top Keywords | Up to five keywords with their occurrence counts. |
-| Compare Notes | Cosine similarity score and a word-overlap verdict for two notes. |
+| Text Metrics | Word count, sentence count, average words per sentence, and estimated reading time at 200 words per minute. |
+| Top Keywords | Up to five keywords ranked by frequency after removing common English words. |
+| Compare Notes | A TF-IDF cosine similarity score and a verdict describing word overlap between two notes. |
 
-Reading time assumes **200 words per minute** and is displayed in decimal minutes.
+## Source files
 
-Keywords are converted to lowercase and filtered using an English stop-word list. They are ranked by frequency, with alphabetical order used for ties.
-
-Comparison verdicts are:
-
-| Similarity score | Verdict |
-| --- | --- |
-| 0 | No shared words after filtering |
-| Above 0 and below 0.4 | Low word overlap |
-| 0.4 to below 0.8 | Moderate word overlap |
-| 0.8 and above | High word overlap |
-
-The verdict gives a simple interpretation of word overlap between the notes.
-
-Choose **0** to return from a submenu or exit from the main menu.
-
-## Summarize Directly
-
-Pass a note filename to skip the menu:
-
-**Windows PowerShell**
-
-```powershell
-.\app.exe note.txt
-```
-
-**Ubuntu**
-
-```bash
-./app note.txt
-```
-
-The program asks for the desired sentence count, prints the summary, and exits.
-
-## Source Files
-
-| Folder | File | Purpose |
+| Folder | Main files | Purpose |
 | --- | --- | --- |
-| `src/module-3` | `main.cpp` | Displays menus, loads notes, handles summary input/output and export, and displays analytics. |
-| `src/module-3` | `result.h` | Reports success or errors when loading notes. |
-| `src/module-3` | `sorting.h` | Provides stable merge sort for ranking sentences and keywords. |
-| `src/module-3` | `stopwords.h` | Stores common English words and checks stop-word membership. |
-| `src/module-3` | `text_utils.h`, `text_utils.cpp` | Provide character checks and text helpers. |
-| `src/module-3` | `text.h`, `text.cpp` | Split text into sentences and tokenize words. |
-| `src/module-3` | `summarizer.h`, `summarizer.cpp` | Implement TF-IDF vectors, cosine similarity, LexRank, sentence selection, and text comparison. |
-| `src/module-4` | `analytics.h`, `analytics.cpp` | Implement text metrics, keyword frequencies, and note comparison. |
+| `src/module-1` | `notes.h`, `notes.cpp` | Note storage, catalog, tags, and removal. |
+| `src/module-3` | `main.cpp`, `summarizer.h`, `summarizer.cpp`, `text.h`, `text.cpp` | Menus, summary export, text processing, and sentence ranking. |
+| `src/module-4` | `analytics.h`, `analytics.cpp` | Text metrics, keywords, and note comparison. |
 
-There are **12 source/header files** across these two modules. Module 4 reuses Module 3’s text-processing, sorting, and similarity functions.
-
-## How Summarization Works
-
-1. Split the note into sentences.
-2. Convert words to lowercase and remove common stop words for scoring.
-3. Build TF-IDF vectors for the sentences.
-4. Calculate cosine similarity between sentence pairs.
-5. Build a weighted graph using similarities of at least `0.1`.
-6. Run 50 LexRank iterations with a damping factor of `0.85`.
-7. Select the highest-scoring sentences and return them in their original order.
-
-The summary uses sentences taken directly from the original note.
-
-## Current Status
-
-Single-note summarization, summary export, and note analytics are implemented.
-
-The program supports short English plain-text notes up to **20,000 bytes**, with a maximum of **200 sentences** for summarization.
-
-Note management, searching, removal, multi-note summaries, and tag-based summaries are planned for later development. Existing menu options for unfinished features display `In Progress...`.
+The program supports English plain-text notes up to 20,000 bytes and summarizes up to 200 sentences per note. Search, unified summaries, and tag-based summaries are planned work.

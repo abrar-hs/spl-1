@@ -1,5 +1,7 @@
 #include "notes.h"
 #include <fstream>
+#include <filesystem>
+
 
 using namespace std;
 
@@ -189,4 +191,91 @@ bool m1::addTag(const string& filename, string tag, string& error) {
     }
     notes[index].tags.push_back(tag);
     return saveCatalog(notes, error);
+}
+
+bool m1::moveNoteToTrash(const string& filename, string& error) {
+    vector<Note> notes;
+    if (!loadCatalog(notes, error)) {
+        return false;
+    }
+    int index = findNote(notes, filename);
+    if (index < 0) {
+        error = "That note is not registered.";
+        return false;
+    }
+
+    const string source = "notes/" + filename;
+    const string destination = "trash/" + filename;
+    error_code fileError;
+    if (!filesystem::is_regular_file(filesystem::symlink_status(source, fileError))) {
+        error = "Could not find the note file.";
+        return false;
+    }
+
+    const auto destinationStatus = filesystem::symlink_status(destination, fileError);
+    if (filesystem::exists(destinationStatus)) {
+        error = "A file with that name is already in the trash.";
+        return false;
+    }
+    if (fileError && fileError != errc::no_such_file_or_directory) {
+        error = "Could not check the destination in the trash folder.";
+        return false;
+    }
+
+    vector<Note> remaining = notes;
+    remaining.erase(remaining.begin() + index);
+    if (!saveCatalog(remaining, error)) {
+        return false;
+    }
+    filesystem::rename(source, destination, fileError);
+    if (!fileError) {
+        return true;
+    }
+    if (!saveCatalog(notes, error)) {
+        error = "Could not move the note or restore its catalog entry.";
+        return false;
+    }
+    error = "Could not move the note. Make sure the trash folder exists.";
+    return false;
+}
+
+bool m1::listTrash(vector<string>& filenames, string& error) {
+    filenames.clear();
+    error_code fileError;
+    filesystem::directory_iterator entry("trash", fileError);
+    const filesystem::directory_iterator end;
+    while (!fileError && entry != end) {
+        if (filesystem::is_regular_file(entry->symlink_status(fileError))) {
+            const string filename = entry->path().filename().string();
+            if (validFilename(filename)) {
+                filenames.push_back(filename);
+            }
+        }
+        if (!fileError) {
+            entry.increment(fileError);
+        }
+    }
+    if (fileError) {
+        error = "Could not list the trash. Make sure the trash folder exists.";
+        return false;
+    }
+    return true;
+}
+
+bool m1::deleteFromTrash(const string& filename, string& error) {
+    if (!validFilename(filename)) {
+        error = "Enter a valid note filename.";
+        return false;
+    }
+    const string path = "trash/" + filename;
+    error_code fileError;
+    if (!filesystem::is_regular_file(filesystem::symlink_status(path, fileError))) {
+        error = "That file is not in the trash.";
+        return false;
+    }
+    if (!filesystem::remove(path, fileError)) {
+        error = "Could not delete the file from the trash.";
+        return false;
+    }
+    return true;
 }
