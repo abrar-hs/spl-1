@@ -2,6 +2,7 @@
 #include "text.h"
 #include "result.h"
 #include "../module-1/notes.h"
+#include "../module-2/search.h"
 #include "../module-4/analytics.h"
 
 #include <fstream>
@@ -411,6 +412,33 @@ static void statisticsMenu() {
         }
     }
 }
+
+static void searchNotesMenu() {
+    cout << "Enter a word (add * for prefix search): ";
+    string query;
+    if (!getline(cin, query)) {
+        return;
+    }
+
+    vector<m2::SearchMatch> matches;
+    string error;
+    if (!m2::searchNotes(query, matches, error)) {
+        cerr << error << '\n';
+        return;
+    }
+    if (matches.empty()) {
+        cout << "No matching notes.\n";
+        return;
+    }
+    cout << "Matching notes:\n";
+    for (const m2::SearchMatch& match : matches) {
+        cout << "  " << match.filename << '\n';
+        for (const m2::MatchingLine& line : match.lines) {
+            cout << "    Line " << line.number << ": " << line.preview << '\n';
+        }
+    }
+}
+
 int main(int argc, char* argv[]) {
     vector<string> lastSummary;
     string lastFilename;
@@ -440,7 +468,7 @@ int main(int argc, char* argv[]) {
             manageNotesMenu();
         }
         else if (choice == "3") {
-            cout << "In Progress...\n";
+            searchNotesMenu();
         }
         else if (choice == "4") {
             statisticsMenu();
