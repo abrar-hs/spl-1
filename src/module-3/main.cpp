@@ -10,21 +10,16 @@
 using namespace std;
 
 static m3::Status loadNote(const string& path, string& text) {
-    ifstream input(path, ios::binary);
-    if (!input) {
-        return {false, "Could not open the note."};
+    string filename = path;
+    if (filename.compare(0, 6, "notes/") == 0 || filename.compare(0, 6, "notes\\") == 0) {
+        filename.erase(0, 6);
     }
-
-    const size_t maxBytes = 20000;
-    char c;
-    while (input.get(c)) {
-        if (text.size() == maxBytes) {
-            return {false, "Please use a note with at most 20,000 bytes."};
-        }
-        text += c;
+    if (filename.empty() || filename.find_first_of("/\\:") != string::npos) {
+        return {false, "Enter a note filename from the notes folder."};
     }
-    if (!input.eof()) {
-        return {false, "Could not read the note."};
+    string error;
+    if (!m1::readNote(filename, text, error)) {
+        return {false, error};
     }
     return {};
 }
